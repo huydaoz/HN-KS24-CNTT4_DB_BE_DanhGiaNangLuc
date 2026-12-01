@@ -32,4 +32,19 @@ public class MovieService {
                 : movieRepository.findByGenreOrderByTitleAsc(genre.trim().toUpperCase());
         return movies.stream().map(MovieResponse::from).toList();
     }
+    public List<ShowtimeResponse> getShowtimesByMovieId(Long movieId) {
+        if (!movieRepository.existsById(movieId)) {
+            throw new ResourceNotFoundException("Không tìm thấy phim id=" + movieId);
+        }
+        return showtimeRepository.findByMovieIdOrderByStartTimeAsc(movieId)
+                .stream()
+                .map(s -> new ShowtimeResponse(
+                        s.getId(),
+                        s.getRoom().getName(),
+                        s.getStartTime(),
+                        s.getPrice(),
+                        s.getAvailableSeats()
+                ))
+                .toList();
+    }
 }

@@ -1,6 +1,8 @@
 package vn.rikkei.cinemabox.movie;
 
 import java.util.List;
+
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -28,5 +30,10 @@ public class MovieController {
     @GetMapping
     public List<MovieResponse> list(@RequestParam(required = false) String genre) {
         return movieService.list(genre);
+    }
+
+    @GetMapping("/{id}/showtimes")
+    public ResponseEntity<List<ShowtimeResponse>> getShowtimesByMovieId(@PathVariable Long id) {
+        return ResponseEntity.ok(movieService.getShowtimesByMovieId(id));
     }
 }
