@@ -15,9 +15,12 @@ import vn.rikkei.cinemabox.common.ResourceNotFoundException;
 public class MovieService {
 
     private final MovieRepository movieRepository;
+    private final vn.rikkei.cinemabox.showtime.ShowtimeRepository showtimeRepository;
 
-    public MovieService(MovieRepository movieRepository) {
+    public MovieService(MovieRepository movieRepository,
+                        vn.rikkei.cinemabox.showtime.ShowtimeRepository showtimeRepository) {
         this.movieRepository = movieRepository;
+        this.showtimeRepository = showtimeRepository;
     }
 
     public MovieResponse getById(Long id) {

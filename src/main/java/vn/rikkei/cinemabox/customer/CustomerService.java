@@ -1,9 +1,14 @@
 package vn.rikkei.cinemabox.customer;
 
 
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.rikkei.cinemabox.common.PageResponse;
+import vn.rikkei.cinemabox.common.ResourceNotFoundException;
+
+import vn.rikkei.cinemabox.common.DuplicateException;
 
 @Service
 public class CustomerService {
@@ -14,10 +19,10 @@ public class CustomerService {
     }
 
     @Transactional
-    public CustomerResponse customerResponse(CreateCustomerRequest req){
+    public CustomerResponse create(CreateCustomerRequest req){
         String normalizedEmail = req.email().trim();
         if (customerRepository.existsByEmail(normalizedEmail)) {
-            throw new IllegalArgumentException("Email đã tồn tại: " + normalizedEmail);
+            throw new DuplicateException("Email đã tồn tại: " + normalizedEmail);
         }
 
         String phone = (req.phone() == null || req.phone().isBlank()) ? null : req.phone().trim();
@@ -36,22 +41,26 @@ public class CustomerService {
     @Transactional(readOnly = true)
     public CustomerResponse getCustomerById(Long id) {
         Customer customer = customerRepository.findById(id)
-                .orElseThrow(() -> new IllegalArgumentException("Không tìm thấy khách hàng id=" + id));
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy khách hàng id=" + id));
         return toResponse(customer);
     }
 
     @Transactional(readOnly = true)
-    public PageResponse<CustomerResponse> getCustomerByEmail(String email) {
-        int page;
-        int size;
-        try{
-            page = (pageStr == null || pageStr.isBlank()) ? 0 : Integer.parseInt(pageStr);
-            size = (sizeStr == null || sizeStr.isBlank()) ? 10 : Integer.parseInt(sizeStr);
-        }catch (NumberFormatException e){
-            throw new IllegalArgumentException("Tham số page hoặc size không hợp lệ");
-        }
-        if (page < 0 || size <= 0) {
-            throw new IllegalArgumentException("Tham số page phải >= 0 và size phải > 0");
-        }
+    public PageResponse<CustomerResponse> list(int page, int size, String memberLevel) {
+        var pageable = PageRequest.of(page, size, Sort.by("id").ascending());
+        var result = memberLevel == null
+                ? customerRepository.findAll(pageable)
+                : customerRepository.findByMemberLevel(memberLevel, pageable);
+        return PageResponse.from(result.map(this::toResponse));
+    }
+
+    private CustomerResponse toResponse(Customer customer) {
+        return new CustomerResponse(
+                customer.getId(),
+                customer.getFullName(),
+                customer.getEmail(),
+                customer.getPhone(),
+                customer.getMemberLevel(),
+                customer.getCreatedAt());
     }
 }
